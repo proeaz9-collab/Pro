@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Небокрай</title>
+<meta name="description" content="Небокрай: реалістичний 3D-симулятор українською про протиповітряну оборону й ракетні війська вигаданої країни. Сідаєш у кабіну однієї з п'яти установок, вмикаєш живлення, радар і пульт, збиваєш балістичні, крилаті й гіперзвукові ракети та дрони, прокладаєш маршрути крилатих ракет, пускаєш балістичні й сам кермуєш гіперзвуковим планером. Чотирнадцять завдань, вільна гра, карта 64 на 64 км. Керування дотиком, мишею або клавішами.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090d0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:NebHead;src:url(./fonts/nh.woff2) format("woff2");font-weight:700}
+@font-face{font-family:NebText;src:url(./fonts/nt5.woff2) format("woff2");font-weight:500}
+@font-face{font-family:NebText;src:url(./fonts/nt7.woff2) format("woff2");font-weight:700}
+@font-face{font-family:NebMono;src:url(./fonts/nm5.woff2) format("woff2");font-weight:500}
+@font-face{font-family:NebMono;src:url(./fonts/nm7.woff2) format("woff2");font-weight:700}
+html,body{margin:0;height:100%;background:#090d0b;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{outline:none}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#ecefe4;font:700 18px/1.45 NebText,system-ui,sans-serif;background:#090d0b}
+#msg.on{display:grid}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<h1 class="sr">Небокрай, симулятор протиповітряної оборони й ракет</h1>
+<canvas id="gl"></canvas>
+<canvas id="ui" tabindex="0" role="application" aria-label="Небокрай. Погляди на цифрах, пуск Enter, наступна ціль Tab, карта M, пауза P"></canvas>
+<div id="safe"></div>
+<div id="msg" role="alert"></div>
+<noscript>Для гри потрібен увімкнений JavaScript.</noscript>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
