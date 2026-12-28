@@ -6,11 +6,11 @@ export const EW = 64, EH = 32, RE = 6371;
 const toH = THREE.DataUtils.toHalfFloat;
 /** спільні величини всіх шейдерів сцени */
 export const U = val({
-  uCam: new V3(), uSun: new V3(0, 1, 0), uSunC: new V3(10, 10, 10), uSH: Array.from({ length: 9 }, () => new V3()), tEnv: null, tSky: null, tTer: null, tHt: null, tDt: null, tAm: null, tLand: null, tLand2: null, tN3: null, tCol: null, tNrm: null, tWv: null, tSh: WHITE, uShM: new M4(), uShR: 0, tSh2: WHITE, uShM2: new M4(), uShR2: 0,
+  uCam: new V3(), uSun: new V3(0, 1, 0), uSunC: new V3(10, 10, 10), uSH: Array.from({ length: 9 }, () => new V3()), tEnv: null, tSky: null, tTer: null, tHt: null, tDt: null, tAm: null, tLand: null, tBig: null, tTe2: null, tH2: null, tIx: null, tSg: null, tTx: null, tTw: null, tDn: null, uBig: new V4(-160000, -224000, 512000, 2048), uHq: new V4(.2, -200, 1, -300), uLk: Array.from({ length: 6 }, () => new V4()), uSt: Array.from({ length: 12 }, () => new V4()), tN3: null, tCol: null, tNrm: null, tWv: null, tSh: WHITE, uShM: new M4(), uShR: 0, tSh2: WHITE, uShM2: new M4(), uShR2: 0,
   uTime: 0, uWind: new V2(4, 2), uCl: new V4(1500, 3300, .45, 7), uFogR: new V3(5.8e-6, 13.56e-6, 33.1e-6), uFogM: 4.9e-6, uFogH: new V2(8000, 1250), uPl: Array.from({ length: 4 }, () => new V4()), uPlC: Array.from({ length: 4 }, () => new V3()), uNight: 0, uWet: 0, uHot: 0, uTanPx: .001, uMap: new V2(64000, 2048), uScorch: Array.from({ length: 10 }, () => new V4(0, 0, 0, 0))
 });
 export const SCN = `
-uniform vec3 uCam, uSun, uSunC, uSH[9], uFogR; uniform sampler2D tEnv, tSky, tTer, tSh, tSh2; uniform sampler3D tN3; uniform mat4 uShM, uShM2; uniform float uTime, uFogM, uShR, uShR2, uNight, uWet, uHot; uniform vec2 uWind, uFogH, uMap; uniform vec4 uCl, uPl[4]; uniform vec3 uPlC[4];
+uniform vec3 uCam, uSun, uSunC, uSH[9], uFogR; uniform sampler2D tEnv, tSky, tTer, tSh, tSh2; uniform sampler3D tN3; uniform mat4 uShM, uShM2; uniform float uTime, uFogM, uShR, uShR2, uNight, uWet, uHot; uniform vec2 uWind, uFogH, uMap; uniform vec4 uBig; uniform sampler2D tTe2; uniform vec4 uCl, uPl[4]; uniform vec3 uPlC[4];
 ${GN}
 vec2 dirUv(vec3 d){ float el = asin(clamp(d.y, -1.0, 1.0)); return vec2(atan(d.z, d.x) * 0.15915494, 0.5 + 0.5 * sign(el) * sqrt(abs(el) * 0.63661977)); }
 vec3 skyAt(vec3 d){ return textureLod(tSky, dirUv(d), 0.0).rgb; }
@@ -21,11 +21,13 @@ float cloudCov(vec2 p, float lod){ vec2 q = (p + uWind * uTime) * 1e-3; float a 
 float cloudSh(vec3 w){ if (uCl.z < 0.02 || uSun.y < 0.03) return 1.0; float t = (uCl.x + 500.0 - w.y) / uSun.y; if (t < 0.0) return 1.0; float c = cloudCov(w.xz + uSun.xz * t, 0.0); return 1.0 - 0.82 * smoothstep(0.10, 0.75, c); }
 /** повітря між оком і точкою: rel від ока, м */
 void airT(vec3 rel, out vec3 T){ float d = length(rel), y0 = uCam.y, y1 = uCam.y + rel.y; vec2 H = uFogH; float e0 = exp(-max(y0, 0.0) / H.x), e1 = exp(-max(y1, 0.0) / H.x), m0 = exp(-max(y0, 0.0) / H.y), m1 = exp(-max(y1, 0.0) / H.y); float dy = y1 - y0; float r = abs(dy) < 1.0 ? e0 : H.x * (e0 - e1) / dy, m = abs(dy) < 1.0 ? m0 : H.y * (m0 - m1) / dy; T = exp(-(uFogR * r + uFogM * m) * d); }
-vec3 aerial(vec3 c, vec3 rel){ vec3 T; airT(rel, T); vec3 d = normalize(rel); float dn = smoothstep(0.02, 0.45, -d.y); d.y = max(d.y, 0.006); vec3 L = skyAt(normalize(d)); return c * T + L * mix(vec3(1.0), vec3(0.62, 0.60, 0.52), dn) * (1.0 - T); }
+vec3 aerial(vec3 c, vec3 rel){ if (uHot > 0.5) return mix(vec3(0.17), c, exp(-length(rel) * 2.6e-5)); vec3 T; airT(rel, T); vec3 d = normalize(rel); float dn = smoothstep(0.02, 0.45, -d.y); d.y = max(d.y, 0.006); vec3 L = skyAt(normalize(d)); return c * T + L * mix(vec3(1.0), vec3(0.62, 0.60, 0.52), dn) * (1.0 - T); }
 float shTap(sampler2D t, mat4 M, vec3 w, float n, float bias){ vec4 q = M * vec4(w, 1.0); vec3 c = q.xyz; if (any(lessThan(c, vec3(0.002))) || any(greaterThan(c, vec3(0.998)))) return -1.0; vec2 px = 1.0 / vec2(textureSize(t, 0)); float s = 0.0, a = ign(gl_FragCoord.xy) * 6.2832; for (float i = 0.0; i < n; i++) { float r = sqrt((i + 0.5) / n) * 2.0, k = a + i * 2.39996; s += step(c.z - bias - r * bias * 0.25, texture(t, c.xy + vec2(cos(k), sin(k)) * r * px).r); } return s / n; }
 /** тінь від техніки поруч; w від ока */
 float nearSh(vec3 w, vec3 n){ if (uShR > 0.0) { float s = shTap(tSh, uShM, w + n * uShR * 0.0016, 9.0, 0.0008); if (s >= 0.0) return s; } if (uShR2 > 0.0) { float s = shTap(tSh2, uShM2, w + n * uShR2 * 0.0022, 6.0, 0.0010); if (s >= 0.0) return s; } return 1.0; }
-vec4 terAt(vec2 xz){ vec2 q = xz / uMap.x + 0.5; vec4 t = texture(tTer, 1.0 - abs(mod(q, 2.0) - 1.0)); t.xy *= 1.0 - 2.0 * step(1.0, mod(q, 2.0)); return t; }
+bool inMap(vec2 p){ return max(abs(p.x), abs(p.y)) < 31999.0; }
+/** нормаль xz, тінь гір, відкритість неба */
+vec4 terAt(vec2 p){ vec4 t; if (inMap(p)) t = texture(tTer, p / uMap.x + 0.5); else { vec2 f = mod((p - uBig.xy) / uBig.z, 2.0); t = texture(tTe2, 1.0 - abs(f - 1.0)); t.xy = mix(t.xy, 1.0 - t.xy, step(1.0, f)); } t.xy = t.xy * 2.0 - 1.0; t.xy *= abs(t.xy); return t; }
 /** тінь від гір і хмар, для речей над землею слабшає */
 float farSh(vec3 w, float up){ vec4 t = terAt(w.xz); return mix(t.b, 1.0, clamp(up / 60.0, 0.0, 1.0)) * cloudSh(w); }
 vec3 points(vec3 rel, vec3 n, float wrap){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { if (uPl[i].w <= 0.0) continue; vec3 l = uPl[i].xyz - rel; float q = dot(l, l); s += uPlC[i] * uPl[i].w / (q + 6.0) * (wrap + (1.0 - wrap) * max(dot(n, l) * inversesqrt(q + 0.01), 0.0)); } return s; }

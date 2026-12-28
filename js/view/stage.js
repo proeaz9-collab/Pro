@@ -4,7 +4,9 @@ import { U, Env, Shadow } from './scn.js';
 import { Sky } from './sky.js';
 import { Terrain } from './terrain.js';
 import { Flora } from './flora.js';
+import { Towns } from './town.js';
 import { Post } from './post.js';
+import { Eye } from './eye.js';
 import { W } from '../core/world.js';
 export const QUAL = {
   ultra: { dpr: 2.4, msaa: 4, K: 2.9, tree: 3000, cN: 30, cs: .5, sh: 2048, grass: 1, fx: 1 }, high: { dpr: 2, msaa: 4, K: 2.6, tree: 2500, cN: 22, cs: .45, sh: 2048, grass: 1, fx: .8 },
@@ -15,10 +17,10 @@ const MIX = 'uniform sampler2D t, c, z; uniform float on; void main(){ vec4 a = 
 export class Stage {
   constructor(canvas, ctx) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, context: ctx, antialias: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; const gl = this.gl = r.getContext(); gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
-    this.quad = new Quad(r); this.sky = new Sky(this.quad); this.env = new Env(); this.ter = new Terrain(this.quad); this.flora = new Flora(); this.post = new Post(r, this.quad); this.S = new THREE.Scene(); this.C = new THREE.Scene(); this.F = new THREE.Scene(); this.S.matrixWorldAutoUpdate = true; this.solid = new THREE.Group(); this.S.add(this.solid);
-    this.cam = { p: new V3(0, 200, 0), q: new Q4(), fov: 55 }; this.cN = new THREE.PerspectiveCamera(55, 1, .4, SPL * 1.15); this.cF = new THREE.PerspectiveCamera(55, 1, SPL, 240000); this.cC = new THREE.PerspectiveCamera(55, 1, .03, 14); this.fN = new THREE.Frustum(); this.fF = new THREE.Frustum(); this.t = 0; this.mix = pass(MIX, val({ t: null, c: null, z: null, on: 0 })); this.rs = 1; this.sunP = new V4(); this.vel = 0; this.lp = new V3(); this.fxu = val({ tD: null, tCl: null, tCz: null, uRes: new V2(), uClOn: 0 }); this.shOn = 1; this.hooks = {};
+    this.quad = new Quad(r); this.sky = new Sky(this.quad); this.env = new Env(); this.ter = new Terrain(this.quad); this.flora = new Flora(); this.town = new Towns(); this.post = new Post(r, this.quad); this.S = new THREE.Scene(); this.C = new THREE.Scene(); this.F = new THREE.Scene(); this.S.matrixWorldAutoUpdate = true; this.solid = new THREE.Group(); this.S.add(this.solid);
+    this.cam = { p: new V3(0, 200, 0), q: new Q4(), fov: 55 }; this.cN = new THREE.PerspectiveCamera(55, 1, .4, SPL * 1.15); this.cF = new THREE.PerspectiveCamera(55, 1, SPL, 1.1e6); this.cC = new THREE.PerspectiveCamera(55, 1, .03, 14); this.fN = new THREE.Frustum(); this.fF = new THREE.Frustum(); this.t = 0; this.mix = pass(MIX, val({ t: null, c: null, z: null, on: 0 })); this.rs = 1; this.sunP = new V4(); this.vel = 0; this.lp = new V3(); this.fxu = val({ tD: null, tCl: null, tCz: null, uRes: new V2(), uClOn: 0 }); this.shOn = 1; this.hooks = {};
   }
-  async load(on = () => { }) { let n = 0; const k = p => p.then(v => { on(++n / 4); return v; }); await k(W.load()); await Promise.all([k(this.sky.load()), k(this.ter.load()), k(this.flora.load())]); this.S.add(this.ter.near, this.ter.far, this.ter.sea, this.flora.g); this.quality('high'); }
+  async load(on = () => { }) { let n = 0; const k = p => p.then(v => { on(++n / 4); return v; }); await k(W.load()); await Promise.all([k(this.sky.load()), k(this.ter.load()), k(this.flora.load())]); this.S.add(this.ter.near, this.ter.far, this.ter.sea, this.flora.g, this.town.m); this.quality('high'); }
   quality(q) { this.qn = q; const Q = this.Q = QUAL[q]; this.ter.K = Q.K; this.flora.tree = Q.tree; this.ter.u.uTree.value = Q.tree; this.sky.cN = Q.cN; this.sky.cs = Q.cs; this.flora.grassOn = !!Q.grass; if (!this.sh || this.sh.n !== Q.sh) { this.sh?.t.dispose(); this.sh2?.t.dispose(); this.sh = new Shadow(Q.sh); this.sh2 = new Shadow(Math.min(2048, Q.sh)); this.s2p = null; } if (this.W) this.size(this.W, this.H, this.dev, 1); }
   /** W, H у точках екрана; rs додаткове зменшення */
   size(W_, H_, dev, force) { this.W = W_; this.H = H_; this.dev = dev; const k = Math.min(dev, this.Q.dpr) * this.rs, w = Math.round(W_ * k), h = Math.round(H_ * k); if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); this.A?.dispose(); this.B?.dispose(); this.A = target(w, h, { depthBuffer: true, samples: this.Q.msaa }); this.B = target(w, h); this.sky.size(w, h); this.post.size(w, h); }
@@ -26,10 +28,12 @@ export class Stage {
   weather(o) { this.sky.set(o); this.ter.light(this.sky.L); this.ter.u.uSnow.value = o.snow || 0; U.uWet.value = o.wet || 0; this.env.cold = 1; this.post.cold = 3; this.wx = o; this.s2p = null; }
   setCam(p, q, fov) { this.cam.p.copy(p); this.cam.q.copy(q); this.cam.fov = fov; }
   cams(asp) { const c = this.cam; for (const k of [this.cN, this.cF, this.cC]) { k.fov = c.fov; k.aspect = asp; k.quaternion.copy(c.q); k.position.set(0, 0, 0); k.updateProjectionMatrix(); k.updateMatrixWorld(true); } this.fN.setFromProjectionMatrix(M0.multiplyMatrices(this.cN.projectionMatrix, this.cN.matrixWorldInverse)); this.fF.setFromProjectionMatrix(M0.multiplyMatrices(this.cF.projectionMatrix, this.cF.matrixWorldInverse)); }
+  /** картинка оптичної станції: малюється перед головним кадром */
+  look(q, fov, mode, t, o) { (this.ey ||= new Eye(this)).draw(q, fov, mode, t, o); return this.ey.o.texture; }
   /** o: { cab, post, near } */
   frame(dt, o = {}) {
     this.t += dt; const r = this.r, gl = this.gl, c = this.cam, Q = this.Q; r.info.reset(); U.uTime.value = this.t % 7200; U.uCam.value.copy(c.p); this.vel = this.lp.distanceTo(c.p) / Math.max(dt, 1e-3); this.lp.copy(c.p); this.cN.near = o.nn || .4; this.cams(this.W / this.H); const gh = W.top(c.p.x, c.p.z), agl = c.p.y - gh; this.agl = agl; U.uTanPx.value = 2 * Math.tan(c.fov * Math.PI / 360) / this.h;
-    this.sky.setRay(this.cN); this.sky.update(c.p, this.t, this.env); this.ter.select(c.p, this.fN, this.fF, SPL); this.flora.update(c.p, [this.fN, this.fF], dt, o.budget ?? (dt > .03 ? 1 : 2), agl, this.vel); this.hooks.pre?.(dt, this);
+    this.sky.setRay(this.cN); this.sky.update(c.p, this.t, this.env); this.ter.select(c.p, this.fN, this.fF, SPL, o.kz || 1); this.flora.update(c.p, [this.fN, this.fF], dt, o.budget ?? (dt > .03 ? 1 : 2), agl, this.vel); this.town.update(c.p, agl, (o.budget ?? 2) * 2); this.hooks.pre?.(dt, this);
     this.shadows(o); gl.depthRange(0, 1); r.setRenderTarget(this.A); r.setClearColor(0, 0); r.clear(true, true, false); const T = this.ter;
     if (o.cab) { gl.depthRange(0, .1); r.setRenderTarget(this.A); r.render(this.C, this.cC); }
     const nv = T.near.visible, fv = T.far.visible, tn = this.flora.nm.map(m => m.visible), gn = this.flora.gm.map(m => m.visible); gl.depthRange(.1, .55); T.far.visible = false; r.setRenderTarget(this.A); this.hooks.pass?.(0); r.render(this.S, this.cN); gl.depthRange(.55, 1); T.far.visible = fv; T.near.visible = false; for (const m of this.flora.nm) m.visible = false; for (const m of this.flora.gm) m.visible = false; this.hooks.pass?.(1); r.setRenderTarget(this.A); r.render(this.S, this.cF); T.near.visible = nv; this.flora.nm.forEach((m, i) => { m.visible = tn[i]; }); this.flora.gm.forEach((m, i) => { m.visible = gn[i]; }); gl.depthRange(0, 1); r.setRenderTarget(this.A); r.render(this.sky.scene, this.cN);

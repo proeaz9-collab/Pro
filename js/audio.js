@@ -1,8 +1,8 @@
 // Звук: ефекти, гул двигуна, вітер, дощ, музика. Вмикається після першого дотику
 import { ROOT } from './env.js';
-export const SFX = ['tap', 'btn', 'tog', 'key', 'guard', 'knob', 'no', 'engine', 'wind', 'step', 'lock', 'radio', 'contact', 'count', 'launch', 'rocket', 'boom', 'boomf', 'pop', 'hyper', 'fly', 'hydro', 'gun', 'flak', 'heavy', 'alarm', 'rain', 'win', 'fail'];
+export const SFX = ['tap', 'btn', 'tog', 'key', 'guard', 'knob', 'no', 'engine', 'wind', 'step', 'lock', 'radio', 'contact', 'count', 'launch', 'rocket', 'boom', 'boomf', 'pop', 'hyper', 'fly', 'hydro', 'gun', 'flak', 'heavy', 'alarm', 'rain', 'moped', 'win', 'fail'];
 export const LOOP = { menu: 64, calm: 56.470588, war: 49.655172 };
-const BED = { engine: [500, 5200, .9], hydro: [900, 3200, .8], fly: [500, 6000, .9], wind: [320, 2200, .9], rain: [1400, 8000, .8], alarm: [4000, 4000, .9] };
+const BED = { engine: [500, 5200, .9], hydro: [900, 3200, .8], fly: [500, 6000, .9], wind: [320, 2200, .9], rain: [1400, 8000, .8], moped: [420, 5200, 1], alarm: [4000, 4000, .9] };
 export class Sound {
   constructor() { this.b = {}; this.mv = 2; this.sv = 2; this.want = null; this.on = false; this.last = {}; this.lp0 = {}; this.log = null; }
   unlock() { if (this.on) { if (this.c.state !== 'running') this.c.resume().catch(() => { }); return; } const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; this.on = true; const c = this.c = new A(); c.resume?.().catch(() => { }); this.m = c.createGain(); this.s = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -12; k.ratio.value = 5; k.attack.value = .004; k.release.value = .2; this.m.connect(k); this.s.connect(k); k.connect(c.destination); this.vol(this.mv, this.sv); if (this.want) this.music(this.want, 1); this.preload(); }
